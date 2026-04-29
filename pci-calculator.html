@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCI Calculator — Peritoneal Cancer Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f12;
+      --surface: #13161a;
+      --surface2: #1a1e24;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --text: #e8eaf0;
+      --text2: #8a8fa0;
+      --text3: #4a4f60;
+      --green: #1fc67a;
+      --green-bg: rgba(31,198,122,0.1);
+      --amber: #f5a623;
+      --amber-bg: rgba(245,166,35,0.1);
+      --red: #f05656;
+      --red-bg: rgba(240,86,86,0.1);
+      --accent: #4a7cff;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'Sora', sans-serif;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* Header */
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: rgba(13,15,18,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff; letter-spacing: -0.5px; }
+    .header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .header-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+    .pearl-badge { font-size: 11px; letter-spacing: 0.08em; color: var(--accent); border: 1px solid rgba(74,124,255,0.3); padding: 4px 10px; border-radius: 20px; font-family: var(--mono); }
+
+    /* Layout */
+    .main { display: grid; grid-template-columns: 1fr 340px; gap: 0; min-height: calc(100vh - 61px); }
+    .left { padding: 28px 32px; border-right: 1px solid var(--border); }
+    .right { padding: 28px 24px; background: var(--surface); }
+
+    /* Score display */
+    .score-hero { display: flex; align-items: flex-end; gap: 20px; margin-bottom: 24px; padding: 24px; background: var(--surface2); border-radius: var(--radius-lg); border: 1px solid var(--border); }
+    .score-big { font-family: var(--mono); font-size: 72px; font-weight: 500; line-height: 1; transition: color 0.3s; }
+    .score-big.low { color: var(--green); }
+    .score-big.mod { color: var(--amber); }
+    .score-big.high { color: var(--red); }
+    .score-denom { font-family: var(--mono); font-size: 24px; color: var(--text3); margin-bottom: 10px; }
+    .score-meta { flex: 1; }
+    .score-verdict { font-size: 16px; font-weight: 600; margin-bottom: 4px; transition: color 0.3s; }
+    .score-verdict.low { color: var(--green); }
+    .score-verdict.mod { color: var(--amber); }
+    .score-verdict.high { color: var(--red); }
+    .score-sub { font-size: 13px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; }
+    .score-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 2px; transition: width 0.4s, background 0.3s; }
+
+    /* Interpretation */
+    .interp-row { display: flex; gap: 8px; margin-bottom: 24px; }
+    .interp-card { flex: 1; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); transition: all 0.2s; }
+    .interp-card.active-low { border-color: var(--green); background: var(--green-bg); }
+    .interp-card.active-mod { border-color: var(--amber); background: var(--amber-bg); }
+    .interp-card.active-high { border-color: var(--red); background: var(--red-bg); }
+    .interp-range { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+    .interp-range.low { color: var(--green); }
+    .interp-range.mod { color: var(--amber); }
+    .interp-range.high { color: var(--red); }
+    .interp-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+    /* Section */
+    .section-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; font-family: var(--mono); }
+
+    /* Region grid */
+    .region-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+    .region-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; transition: border-color 0.2s; }
+    .region-card.has-score { border-color: rgba(31,198,122,0.3); }
+    .region-card.has-high { border-color: rgba(240,86,86,0.4); }
+    .region-num { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+    .region-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 10px; }
+    .score-btns { display: flex; gap: 4px; }
+    .score-btn {
+      flex: 1; height: 30px; border-radius: 6px; border: 1px solid var(--border);
+      background: transparent; color: var(--text2); font-size: 12px; font-weight: 500;
+      cursor: pointer; font-family: var(--mono); transition: all 0.15s;
+    }
+    .score-btn:hover { border-color: var(--border2); color: var(--text); }
+    .score-btn.s0.active { background: rgba(74,124,255,0.15); border-color: var(--accent); color: var(--accent); }
+    .score-btn.s1.active { background: rgba(31,198,122,0.15); border-color: var(--green); color: var(--green); }
+    .score-btn.s2.active { background: rgba(245,166,35,0.15); border-color: var(--amber); color: var(--amber); }
+    .score-btn.s3.active { background: rgba(240,86,86,0.15); border-color: var(--red); color: var(--red); }
+
+    /* Legend */
+    .legend { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); font-family: var(--mono); }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* Reset */
+    .reset-btn { padding: 8px 18px; border: 1px solid var(--border2); background: transparent; border-radius: var(--radius); font-size: 13px; cursor: pointer; color: var(--text2); font-family: var(--sans); transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+    /* Right panel */
+    .panel-section { margin-bottom: 24px; }
+    .site-card { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); margin-bottom: 8px; }
+    .site-num { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+    .site-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .site-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+    .site-desc b { color: var(--text); font-weight: 500; }
+
+    /* Report */
+    .report-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 8px; }
+    .report-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .report-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); font-family: var(--mono); }
+    .copy-btn { font-size: 11px; padding: 4px 12px; border: 1px solid var(--border2); background: transparent; border-radius: 6px; cursor: pointer; color: var(--text2); font-family: var(--mono); transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .report-text { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow-y: auto; }
+    .report-text::-webkit-scrollbar { width: 4px; }
+    .report-text::-webkit-scrollbar-track { background: transparent; }
+    .report-text::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Pearl box */
+    .pearl-box { background: rgba(74,124,255,0.07); border: 1px solid rgba(74,124,255,0.2); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 24px; }
+    .pearl-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-family: var(--mono); margin-bottom: 6px; }
+    .pearl-text { font-size: 12px; color: var(--text2); line-height: 1.6; }
+    .pearl-text b { color: var(--text); font-weight: 500; }
+
+    /* Footer */
+    .footer { border-top: 1px solid var(--border); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text3); font-family: var(--mono); }
+    .footer a { color: var(--text3); text-decoration: none; }
+    .footer-tags { display: flex; gap: 12px; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .main { grid-template-columns: 1fr; }
+      .left { padding: 20px 16px; border-right: none; border-bottom: 1px solid var(--border); }
+      .right { padding: 20px 16px; }
+      .header { padding: 14px 16px; }
+      .score-big { font-size: 52px; }
+      .region-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">BIP</div>
+    <div>
+      <div class="header-title">Body Imaging Pearls</div>
+      <div class="header-sub">Abdomen &amp; Pelvis Radiology</div>
+    </div>
+  </div>
+  <div class="pearl-badge">PEARL #002</div>
+</header>
+
+<div class="main">
+  <!-- LEFT: Calculator -->
+  <div class="left">
+    <div class="section-label" style="margin-bottom:16px;">Peritoneal Cancer Index — 13 regions, score 0–3 each</div>
+
+    <div class="score-hero">
+      <div>
+        <div class="score-big low" id="totalScore">0</div>
+      </div>
+      <div class="score-denom">/39</div>
+      <div class="score-meta">
+        <div class="score-verdict low" id="verdict">No tumor identified</div>
+        <div class="score-sub" id="verdictSub">Score each region below</div>
+        <div class="score-track">
+          <div class="score-fill" id="scoreFill" style="width:0%;background:var(--green);"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="interp-row">
+      <div class="interp-card" id="iLow">
+        <div class="interp-range low">0–10</div>
+        <div class="interp-label">Low — CRS likely</div>
+      </div>
+      <div class="interp-card" id="iMod">
+        <div class="interp-range mod">11–20</div>
+        <div class="interp-label">Moderate — MDT</div>
+      </div>
+      <div class="interp-card" id="iHigh">
+        <div class="interp-range high">21–39</div>
+        <div class="interp-label">High — Palliative</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div>0 = no tumor</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div>1 = &lt;0.5 cm</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--amber);"></div>2 = 0.5–5 cm</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div>3 = &gt;5 cm / confluent</div>
+    </div>
+
+    <div class="section-label">Regions</div>
+    <div class="region-grid" id="regionGrid"></div>
+
+    <div style="margin-top:4px;">
+      <button class="reset-btn" onclick="resetAll()">Reset all regions</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Reference + Report -->
+  <div class="right">
+
+    <div class="panel-section">
+      <div class="section-label">Reporting pearl</div>
+      <div class="pearl-box">
+        <div class="pearl-title">Always state in report</div>
+        <div class="pearl-text">
+          <b>(1) PCI score</b> · <b>(2) Largest deposit + location</b> · <b>(3) SB mesenteric root &amp; liver hilum involvement</b> — the two sites that define resectability.<br><br>
+          PCI &gt;20 + SB root = unlikely complete cytoreduction.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">6 common deposit sites</div>
+      <div class="site-card">
+        <div class="site-num">01 — Omentum</div>
+        <div class="site-title">Omental cake</div>
+        <div class="site-desc">Soft-tissue thickening replacing fat. Look for <b>nodularity</b> on soft-tissue window.</div>
+      </div>
+      <div class="site-card">
+        <div class="site-num">02 — Subphrenic</div>
+        <div class="site-title">Morrison's pouch</div>
+        <div class="site-desc">Right hemidiaphragm implants. Common in <b>ovarian &amp; gastric</b> primaries. Scroll coronally.</div>
+      </div>
+      <div class="site-card">
+        <div class="site-num">03 — Pelvis</div>
+        <div class="site-title">Pouch of Douglas</div>
+        <div class="site-desc">Most dependent site. <b>First place</b> fluid collects. Check rectosigmoid serosa.</div>
+      </div>
+      <div class="site-card">
+        <div class="site-num">04 — Mesentery</div>
+        <div class="site-title">SB mesenteric root</div>
+        <div class="site-desc">Spiculated density = <b>desmoplastic reaction.</b> Vessel retraction. Risk of obstruction.</div>
+      </div>
+      <div class="site-card">
+        <div class="site-num">05 — Paracolic</div>
+        <div class="site-title">R &gt; L paracolic gutter</div>
+        <div class="site-desc">Right circulates more. <b>Nodular soft-tissue</b> along colonic peritoneal reflections.</div>
+      </div>
+      <div class="site-card">
+        <div class="site-num">06 — Liver</div>
+        <div class="site-title">Hepatic capsule</div>
+        <div class="site-desc">Surface ≠ parenchymal mets. Scalloping, falciform nodules, <b>capsular irregularity.</b></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Structured report output</div>
+      <div class="report-box">
+        <div class="report-header">
+          <div class="report-label">Generated text</div>
+          <button class="copy-btn" onclick="copyReport()">Copy</button>
+        </div>
+        <div class="report-text" id="reportText">Score regions to generate report text.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer class="footer">
+  <div>#BodyImagingPearls · #PeritonealCarcinomatosis · #PCIScore · #Radiology</div>
+  <div class="footer-tags">
+    <span>Open tool — share freely</span>
+  </div>
+</footer>
+
+<script>
+const REGIONS = [
+  { id: 0,  name: 'Central' },
+  { id: 1,  name: 'R-upper' },
+  { id: 2,  name: 'Epigastrium' },
+  { id: 3,  name: 'L-upper' },
+  { id: 4,  name: 'L-flank' },
+  { id: 5,  name: 'L-lower' },
+  { id: 6,  name: 'Pelvis' },
+  { id: 7,  name: 'R-lower' },
+  { id: 8,  name: 'R-flank' },
+  { id: 9,  name: 'Jej-upper' },
+  { id: 10, name: 'Jej-lower' },
+  { id: 11, name: 'Ile-upper' },
+  { id: 12, name: 'Ile-lower' },
+];
+
+const scores = new Array(13).fill(0);
+
+function buildGrid() {
+  const grid = document.getElementById('regionGrid');
+  REGIONS.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'region-card';
+    card.id = 'card-' + r.id;
+    card.innerHTML = `
+      <div class="region-num">Region ${String(r.id).padStart(2,'0')}</div>
+      <div class="region-name">${r.name}</div>
+      <div class="score-btns">
+        ${[0,1,2,3].map(s =>
+          `<button class="score-btn s${s}${s===0?' active':''}" id="btn-${r.id}-${s}" onclick="setScore(${r.id},${s})">${s}</button>`
+        ).join('')}
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function setScore(regionId, score) {
+  scores[regionId] = score;
+  [0,1,2,3].forEach(s => {
+    const btn = document.getElementById(`btn-${regionId}-${s}`);
+    btn.className = `score-btn s${s}${s === score ? ' active' : ''}`;
+  });
+  const card = document.getElementById('card-' + regionId);
+  card.className = 'region-card' + (score === 3 ? ' has-high' : score > 0 ? ' has-score' : '');
+  updateTotal();
+}
+
+function updateTotal() {
+  const total = scores.reduce((a, b) => a + b, 0);
+  document.getElementById('totalScore').textContent = total;
+
+  const pct = Math.round((total / 39) * 100);
+  const fill = document.getElementById('scoreFill');
+  let tier = 'low';
+  if (total >= 21) tier = 'high';
+  else if (total >= 11) tier = 'mod';
+
+  const colors = { low: 'var(--green)', mod: 'var(--amber)', high: 'var(--red)' };
+  fill.style.width = pct + '%';
+  fill.style.background = colors[tier];
+
+  const scoreEl = document.getElementById('totalScore');
+  scoreEl.className = 'score-big ' + tier;
+
+  const verdictEl = document.getElementById('verdict');
+  verdictEl.className = 'score-verdict ' + tier;
+
+  const verdicts = {
+    low:  total === 0 ? 'No tumor identified' : 'Low — cytoreductive surgery likely',
+    mod:  'Moderate — MDT discussion required',
+    high: 'High — palliative intent likely',
+  };
+  const subs = {
+    low:  total === 0 ? 'Score each region below' : 'Complete resection may be achievable',
+    mod:  'Borderline resectability — multidisciplinary review',
+    high: 'PCI >20 + SB root = unlikely complete cytoreduction',
+  };
+  verdictEl.textContent = verdicts[tier];
+  document.getElementById('verdictSub').textContent = subs[tier];
+
+  ['Low','Mod','High'].forEach(t => {
+    const el = document.getElementById('i' + t);
+    el.className = 'interp-card' + (t.toLowerCase() === tier ? ' active-' + t.toLowerCase() : '');
+  });
+
+  updateReport(total, tier);
+}
+
+function updateReport(total, tier) {
+  if (total === 0) {
+    document.getElementById('reportText').textContent = 'Score regions to generate report text.';
+    return;
+  }
+  const sb = scores[9] + scores[10] + scores[11] + scores[12];
+  const sbInvolved = sb > 0;
+  const liverInvolved = scores[0] > 0;
+
+  const lines = [
+    'PERITONEAL CARCINOMATOSIS — CT ASSESSMENT',
+    '',
+    `PCI Score: ${total}/39`,
+    `Tier: ${tier === 'low' ? 'Low (0–10)' : tier === 'mod' ? 'Moderate (11–20)' : 'High (21–39)'}`,
+    '',
+    'Regional breakdown:',
+    ...REGIONS.map(r => {
+      const desc = ['no tumor','<0.5 cm','0.5–5 cm','>5 cm / confluent'][scores[r.id]];
+      return `  Reg ${String(r.id).padStart(2,'0')} (${r.name}): ${scores[r.id]} — ${desc}`;
+    }),
+    '',
+    'Key resectability factors:',
+    `  SB mesenteric root: ${sbInvolved ? `INVOLVED (combined score ${sb})` : 'Not involved'}`,
+    `  Liver hilum/capsule (Region 00): ${liverInvolved ? 'Involvement present' : 'Not involved'}`,
+    `  Pelvis (Region 06): score ${scores[6]}`,
+    '',
+    'Impression:',
+    `  Peritoneal carcinomatosis with PCI ${total}/39.`,
+    tier === 'low'
+      ? '  Low score range; cytoreductive surgery + HIPEC may be feasible.'
+      : tier === 'mod'
+      ? '  Moderate score range; multidisciplinary team review recommended.'
+      : '  High score range; complete cytoreduction unlikely; palliative options to be discussed.',
+    sbInvolved ? '  SB mesenteric root involvement — significant factor against complete resection.' : '',
+    '',
+    '--- Always report: (1) PCI score (2) Largest deposit + location',
+    '    (3) SB mesenteric root & liver hilum involvement ---',
+  ].filter(l => l !== undefined);
+
+  document.getElementById('reportText').textContent = lines.join('\n');
+}
+
+function copyReport() {
+  const text = document.getElementById('reportText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1600);
+  });
+}
+
+function resetAll() {
+  for (let i = 0; i < 13; i++) setScore(i, 0);
+}
+
+buildGrid();
+updateTotal();
+</script>
+</body>
+</html>
